@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Conversation {
+  id                String   @id @default(cuid())
+  title             String   @default("New conversation")
+  model             String
+  // Tail of the interaction chain; null until the first successful turn.
+  lastInteractionId String?
+  // active | abandoned | stale (stale = server-side interaction state expired)
+  status            String   @default("active")
+  // Per-conversation default generation params (aspect ratio, size, etc.)
+  settingsJson      String   @default("{}")
+  // string[] of user-defined organizational tags; edits diff-propagate to
+  // every Image in the conversation (copy & sync)
+  tagsJson          String   @default("[]")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  jobs              Job[]
+  images            Image[]
+}
+
+model Job {
+  id                    String    @id @default(cuid())
+  conversationId        String
+  conversation          Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  // pending | running | succeeded | failed | canceled
+  status                String    @default("pending")
+  // Groups jobs created together by a variant fan-out ("Generate ×N");
+  // null for single generations.
+  batchId               String?
+  // Keyframe pairs: this job runs only after its parent succeeds, chaining
+  // from the parent's interaction (stamped by the parent's success).
+  dependsOnJobId        String?
+  dependsOn             Job?      @relation("JobDependency", fields: [dependsOnJobId], references: [id], onDelete: SetNull)
+  dependents            Job[]     @relation("JobDependency")
+  prompt                String
+  // Library prompt (PromptTemplate) that seeded this turn, if any. Plain
+  // strings, not a relation: the name is snapshotted at use time so the turn
+  // still shows its origin after the template is renamed or deleted.
+  promptTemplateId      String?
+  promptTemplateName    String?
+  // True when the sent prompt text differed from the template text at use time.
+  promptCustomized      Boolean   @default(false)
+  // Final prompt sent to Gemini when the prompt engine injected reference
+  // guidance; null when the user prompt was sent verbatim.
+  engineeredPrompt      String?
+  // Full snapshot of generation params: model, aspectRatio, imageSize, mimeType,
+  // thinkingLevel, grounding {enabled, searchTypes}, youtubeUrl
+  paramsJson            String
+  previousInteractionId String?
+  interactionId         String?
+  // Ordered [{type:"text",text} | {type:"image",imageId}] preserving interleaved output
+  outputBlocksJson      String?
+  errorCode             String?
+  error                 String?
+  createdAt             DateTime  @default(now())
+  startedAt             DateTime?
+  finishedAt            DateTime?
+  images                Image[]
+  referenceImages       JobReferenceImage[]
+
+  @@index([status])
+  @@index([conversationId, createdAt])
+}
+
+model Image {
+  id             String   @id @default(cuid())
+  jobId          String
+  job            Job @relation(fields: [jobId], references: [id])
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  // Storage keys of objects in the Supabase bucket, e.g. images/2026/08/01/ck...png
+  filePath       String
+  thumbPath      String?
+  mimeType       String
+  width          Int?
+  height         Int?
+  sizeBytes      Int
+  // Denormalized for gallery filtering without joins
+  model          String
+  prompt         String
+  interactionId  String?
+  outputIndex    Int      @default(0)
+  // string[] of tags; seeded from the conversation's tags at creation and
+  // kept in sync with conversation tag edits, but individually editable
+  tagsJson       String   @default("[]")
+  starred        Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([model])
+  @@index([conversationId])
+  @@index([starred])
+}
+
+model Upload {
+  id           String   @id @default(cuid())
+  filePath     String
+  mimeType     String
+  sizeBytes    Int
+  originalName String
+  createdAt    DateTime @default(now())
+  jobs         JobReferenceImage[]
+}
+
+model PromptTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  // string[] of user-defined organizational tags
+  tagsJson    String   @default("[]")
+  // PromptAnswers: { [questionId]: { selected: string[], custom?: string } }
+  answersJson String   @default("{}")
+  // Plaintext prompt: generated from answers, or hand-edited (customized=true)
+  text        String
+  customized  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([updatedAt])
+}
+
+model JobReferenceImage {
+  jobId    String
+  uploadId String
+  order    Int
+  // object | character | style — conveyed to Gemini via prompt text only
+  role     String  @default("object")
+  label    String?
+  job      Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  upload   Upload @relation(fields: [uploadId], references: [id])
+
+  @@id([jobId, uploadId])
+}

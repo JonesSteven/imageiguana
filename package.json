@@ -1,0 +1,56 @@
+{
+  "name": "image-iguana",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A web studio for Google Gemini image generation, backed by Supabase (Postgres + Storage).",
+  "license": "MIT",
+  "author": "Steve Jones",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JonesSteven/imageiguana.git"
+  },
+  "homepage": "https://github.com/JonesSteven/imageiguana#readme",
+  "bugs": {
+    "url": "https://github.com/JonesSteven/imageiguana/issues"
+  },
+  "keywords": [
+    "gemini",
+    "nano-banana",
+    "image-generation",
+    "nextjs",
+    "supabase"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "tsx --test \"src/lib/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@google/genai": "^2.15.0",
+    "@prisma/client": "^6.19.3",
+    "@supabase/supabase-js": "^2.112.0",
+    "fflate": "^0.8.3",
+    "next": "^16.3.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "sharp": "^0.35.3",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^22.20.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "^16.3.0",
+    "prisma": "^6.19.3",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.5",
+    "typescript": "^5"
+  }
+}

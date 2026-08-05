@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: #0c0c0e;
+  color: #ececef;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #2e2e33;
+  border-radius: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------------------------------------------------------------------------
+ * High-visibility mode ("hivis" class on <html>, toggled by UIModeToggle).
+ *
+ * Everything in the app is rem-sized Tailwind utilities, so the root
+ * font-size bump scales the whole UI (text, icon buttons, thumbnails,
+ * panels). The only exceptions are the three arbitrary px text classes and
+ * the low-contrast color utilities remapped below. These rules are plain
+ * (unlayered) CSS, so they beat Tailwind's layered utilities — every
+ * selector MUST stay scoped under html.hivis.
+ * ------------------------------------------------------------------------ */
+
+html.hivis {
+  font-size: 18px; /* 16 -> 18: ~+12.5% everywhere */
+}
+
+html.hivis body {
+  color: #ffffff;
+}
+
+/* Micro-text: raise the hardcoded px sizes to readable rem sizes (keeps
+ * the small hierarchy: 9 < 10 < 11). ~13-15px effective. */
+html.hivis .text-\[9px\] {
+  font-size: 0.72rem;
+}
+html.hivis .text-\[10px\] {
+  font-size: 0.78rem;
+}
+html.hivis .text-\[11px\] {
+  font-size: 0.83rem;
+}
+
+/* Contrast: brighten secondary/tertiary text by two steps. */
+html.hivis .text-neutral-400 {
+  color: var(--color-neutral-200);
+}
+html.hivis .text-neutral-500 {
+  color: var(--color-neutral-300);
+}
+html.hivis .text-neutral-600 {
+  color: var(--color-neutral-400);
+}
+html.hivis .text-neutral-700 {
+  color: var(--color-neutral-500);
+}
+html.hivis .placeholder\:text-neutral-600::placeholder,
+html.hivis .placeholder\:text-neutral-700::placeholder {
+  color: var(--color-neutral-400);
+}
+
+/* Clearer control outlines and panel separation. */
+html.hivis .border-neutral-800 {
+  border-color: var(--color-neutral-700);
+}
+html.hivis .border-neutral-700 {
+  border-color: var(--color-neutral-500);
+}
+
+/* Hover-revealed action buttons (opacity-0 group-hover:opacity-100) are
+ * always visible, so novices can see what's available without hovering. */
+html.hivis .opacity-0 {
+  opacity: 1;
+}
+
+/* Obvious keyboard-focus indicator. */
+html.hivis :focus-visible {
+  outline: 2px solid var(--color-emerald-400);
+  outline-offset: 1px;
+}
+
+/* Chunkier, brighter scrollbars. */
+html.hivis ::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+html.hivis ::-webkit-scrollbar-thumb {
+  background: #55555c;
+  border-radius: 7px;
+}

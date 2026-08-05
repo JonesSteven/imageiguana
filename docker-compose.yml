@@ -1,0 +1,30 @@
+# VeilStream deployment: the app only.
+#
+# This file deliberately declares NO database. It expects DATABASE_URL to point
+# at your Supabase Postgres, set in the environment variables you import in
+# VeilStream. Platforms auto-detect this compose file, so declaring a database
+# here would let them silently provision a throwaway Postgres that your data
+# then disappears with.
+#
+# See README.md for the full setup.
+
+services:
+  app:
+    build: .
+    ports:
+      # Keep this a plain HOST:CONTAINER mapping. Deployment platforms parse
+      # this file mechanically to discover the service port, and a host-IP or
+      # variable prefix (e.g. "${HOST_IP:-0.0.0.0}:3000:3000") can break that
+      # discovery — the app then runs but never gets routed to.
+      - "3000:3000"
+    env_file:
+      # Optional: platforms usually inject environment variables directly, and
+      # a repo clone has no .env. Compose would otherwise refuse to start.
+      - path: .env
+        required: false
+    # NO volumes on purpose. Image bytes live in the Supabase Storage bucket
+    # and nothing needs host disk. Do not add bind mounts: some platforms
+    # rewrite the compose file into their own Dockerfile and turn a bind mount
+    # into a COPY of a directory that exists in neither the clone nor the
+    # build context, failing the build outright.
+    restart: unless-stopped
