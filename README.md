@@ -9,6 +9,8 @@ YouTube video-to-image, and parallel generation.
 You deploy it yourself — to [VeilStream](https://veilstream.com) — against your
 own Google API key and your own Supabase project (Postgres + Storage).
 
+Deployment video tutorial: https://www.loom.com/share/88f604f405b34848a6f4dcbb05c27c82
+
 > [!IMPORTANT]
 > **This app spends your money and generates content on your account.**
 >
