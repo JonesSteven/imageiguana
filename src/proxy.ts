@@ -41,5 +41,5 @@ export const config = {
   // _next/image is intentionally NOT excluded: the image optimizer is disabled
   // (next.config images.unoptimized) and the app never uses next/image, so the
   // route stays gated rather than reachable pre-auth.
-  matcher: ["/((?!login|api/login|_next/static|favicon.ico).*)"],
+  matcher: ["/((?!login|api/login|api/version|_next/static|favicon.ico).*)"],
 };
