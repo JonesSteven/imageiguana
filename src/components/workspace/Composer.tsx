@@ -42,6 +42,12 @@ const ROLE_META: Record<
   ReferenceRole,
   { title: string; hint: string; accent: string; labelPlaceholder: string }
 > = {
+  markup: {
+    title: "Markup",
+    hint: "annotated image to edit",
+    accent: "border-amber-500/70",
+    labelPlaceholder: "what the markup means",
+  },
   object: {
     title: "Objects",
     hint: "to include in the image",
@@ -74,6 +80,7 @@ export function Composer({
   setError,
   onGenerate,
   onYoutubeUrl,
+  onMarkupUpload,
 }: {
   params: GenerationParams;
   conversation: ConversationSummaryDto | null;
@@ -87,6 +94,8 @@ export function Composer({
   setError: (e: string | null) => void;
   onGenerate: (opts: ComposerSubmit) => Promise<boolean>;
   onYoutubeUrl: (url: string) => void;
+  /** Open the markup editor on a staged upload; the annotated copy replaces it. */
+  onMarkupUpload?: (upload: UploadDto) => void;
 }) {
   const [prompt, setPrompt] = useState("");
   // Variant fan-out count; only applies to non-chained generations.
@@ -245,13 +254,19 @@ export function Composer({
   const chaining = continueConversation && canChain;
   const pairing = pairMode && !chaining;
 
+  // A staged markup ref's note can stand in for the prompt: the drawing shows
+  // where, the note says what, so typing it again would be redundant.
+  const markupNote =
+    pendingRefs.find((r) => r.role === "markup")?.label.trim() || undefined;
+
   const submit = useCallback(async () => {
-    if (!prompt.trim() || submitting || uploading) return;
+    const effectivePrompt = prompt.trim() || markupNote;
+    if (!effectivePrompt || submitting || uploading) return;
     if (pairing && !endPrompt.trim()) return;
     setSubmitting(true);
     try {
       const ok = await onGenerate({
-        prompt: prompt.trim(),
+        prompt: effectivePrompt,
         continueConversation: chaining,
         promptTemplateId: template?.id,
         variants: chaining || pairing ? 1 : variants,
@@ -265,7 +280,7 @@ export function Composer({
     } finally {
       setSubmitting(false);
     }
-  }, [prompt, submitting, uploading, onGenerate, chaining, pairing, endPrompt, template, variants]);
+  }, [prompt, markupNote, submitting, uploading, onGenerate, chaining, pairing, endPrompt, template, variants]);
 
   /** Fetch N varied prompts for the current draft into the Vary panel. */
   const fetchVariations = useCallback(async () => {
@@ -403,6 +418,9 @@ export function Composer({
                               src: r.upload.url,
                               caption: r.label.trim() || r.upload.originalName,
                               sizeBytes: r.upload.sizeBytes,
+                              onMarkup: onMarkupUpload
+                                ? () => onMarkupUpload(r.upload)
+                                : undefined,
                             })
                           }
                           className={`w-14 h-14 rounded-md object-cover border cursor-zoom-in ${meta.accent}`}
@@ -416,6 +434,15 @@ export function Composer({
                         >
                           ✕
                         </button>
+                        {onMarkupUpload && (
+                          <button
+                            onClick={() => onMarkupUpload(r.upload)}
+                            className="absolute -top-1.5 right-3 w-4 h-4 rounded-full bg-neutral-700 hover:bg-amber-500 hover:text-neutral-950 text-[9px] leading-4 text-center opacity-0 group-hover:opacity-100 transition-opacity"
+                            title="Mark up this image — draw where an edit should go (the annotated copy replaces this reference)"
+                          >
+                            ✏️
+                          </button>
+                        )}
                         <button
                           onClick={() => describeRef(r.upload.id)}
                           disabled={describingId !== null}
@@ -430,9 +457,13 @@ export function Composer({
                         </button>
                         {roles.length > 1 && (
                           <div className="absolute inset-x-0 bottom-0 flex justify-center gap-0.5 pb-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                            {roles
-                              .filter((target) => target !== role)
-                              .map((target) => {
+                            {/* Markup refs come from the ✏️ editor, so retag
+                                offers only the demotion back to object; other
+                                refs never retag INTO markup un-annotated. */}
+                            {(role === "markup"
+                              ? (["object"] as ReferenceRole[])
+                              : roles.filter((target) => target !== role && target !== "markup")
+                            ).map((target) => {
                                 const targetFull =
                                   roleCount(target) >= budgets[target];
                                 return (
@@ -486,7 +517,7 @@ export function Composer({
               </div>
             );
           })}
-          {roles.length === 1 && (
+          {!roles.includes("character") && !roles.includes("style") && (
             <p className="text-[10px] text-neutral-600">
               {caps.label} supports object references only — no character or style references.
             </p>
@@ -640,9 +671,11 @@ export function Composer({
             }
           }}
           placeholder={
-            canChain && continueConversation
-              ? "Describe how to change the image… (Enter to send)"
-              : "Describe the image to generate… (Enter to send, Shift+Enter for newline, paste or drop reference images)"
+            markupNote
+              ? `Optional — your markup note (“${markupNote}”) is sent as the prompt if this is left empty`
+              : canChain && continueConversation
+                ? "Describe how to change the image… (Enter to send)"
+                : "Describe the image to generate… (Enter to send, Shift+Enter for newline, paste or drop reference images)"
           }
           rows={2}
           className="flex-1 resize-none bg-neutral-900 border border-neutral-800 rounded-xl px-4 py-3 text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
@@ -706,7 +739,7 @@ export function Composer({
           <button
             onClick={varyReady ? submitVariations : submit}
             disabled={
-              (!prompt.trim() && !varyReady) ||
+              (!prompt.trim() && !markupNote && !varyReady) ||
               submitting ||
               uploading ||
               (pairing && !endPrompt.trim()) ||

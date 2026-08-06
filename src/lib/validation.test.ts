@@ -54,3 +54,32 @@ test("a fully valid grounded request passes", () => {
   });
   assert.equal(result.success, true);
 });
+
+test("one markup reference is accepted on every model", () => {
+  for (const model of [
+    "gemini-3.1-flash-lite-image",
+    "gemini-3.1-flash-image",
+    "gemini-3-pro-image",
+    "gemini-2.5-flash-image",
+  ]) {
+    const result = generateRequestSchema.safeParse({
+      ...base,
+      references: [{ uploadId: "u1", role: "markup", label: "edit the red rectangle" }],
+      params: params(model, { enabled: false, searchTypes: [] }),
+    });
+    assert.equal(result.success, true, `${model}: ${result.error?.issues[0]?.message}`);
+  }
+});
+
+test("a second markup reference is rejected", () => {
+  const result = generateRequestSchema.safeParse({
+    ...base,
+    references: [
+      { uploadId: "u1", role: "markup" },
+      { uploadId: "u2", role: "markup" },
+    ],
+    params: params("gemini-3.1-flash-image", { enabled: false, searchTypes: [] }),
+  });
+  assert.equal(result.success, false);
+  assert.match(result.error!.issues[0].message, /at most 1 markup reference/);
+});

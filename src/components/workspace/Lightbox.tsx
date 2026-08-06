@@ -16,6 +16,8 @@ export interface LightboxImage {
   onReusePrompt?: () => void;
   /** Start a new conversation with this image's prompt (lightbox closes itself). */
   onReuseInNew?: () => void;
+  /** Open the markup editor on this image (lightbox closes itself). */
+  onMarkup?: () => void;
 }
 
 export function Lightbox({ image, onClose }: { image: LightboxImage; onClose: () => void }) {
@@ -105,6 +107,18 @@ export function Lightbox({ image, onClose }: { image: LightboxImage; onClose: ()
             className="underline hover:text-white"
           >
             ✨ Reuse in new
+          </button>
+        )}
+        {image.onMarkup && (
+          <button
+            onClick={() => {
+              image.onMarkup!();
+              onClose();
+            }}
+            title="Draw on this image to show where an edit should go"
+            className="underline hover:text-white"
+          >
+            ✏️ Mark up
           </button>
         )}
         {image.downloadUrl && (

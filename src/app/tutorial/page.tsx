@@ -34,6 +34,7 @@ const SECTIONS = [
   ["studio", "The Studio"],
   ["settings", "Models & settings"],
   ["references", "Reference images"],
+  ["markup", "Markup: point at your edits"],
   ["multi", "Variants, variations & keyframe pairs"],
   ["prompts", "The prompt library & builder"],
   ["image-to-prompt", "Creating prompts from images"],
@@ -160,6 +161,33 @@ export default function TutorialPage() {
             as input. Role limits depend on the model; extra images are adjusted automatically when
             you switch models.
           </P>
+        </Section>
+
+        <Section id="markup" title="Markup: point at your edits">
+          <P>
+            When words alone can&apos;t pin down <em>where</em> a change should go, draw it. Click{" "}
+            <K>✏️</K> on any generated image (or on a reference thumbnail, or from the full-size
+            view) to open the markup editor. Draw rectangles, circles, arrows, or freehand lines in
+            the color of your choice — for example, box the empty spot on a table where a birthday
+            cake should appear.
+          </P>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <Li>
+              <strong>Attach to prompt</strong> stages the annotated image as a{" "}
+              <strong>Markup</strong> reference (amber border) in the composer. Describe the edit
+              in the note field — e.g. <em>&quot;put a birthday cake in the marked spot&quot;</em>{" "}
+              — and just hit Generate: with a note attached, no prompt text is required.
+            </Li>
+            <Li>
+              The note travels with the image, and the model is told the drawn shapes are
+              instructions only — they won&apos;t appear in the result. Prompt text you do type is
+              sent as usual, alongside the note.
+            </Li>
+            <Li>
+              Only one markup image can be attached at a time; marking up another image replaces
+              it. Marking up a staged reference replaces that reference with the annotated copy.
+            </Li>
+          </ul>
         </Section>
 
         <Section id="multi" title="Variants, variations & keyframe pairs">

@@ -27,11 +27,15 @@ export type SearchType = (typeof SEARCH_TYPES)[number];
 
 // Reference-image roles. The API has no field for these — they are conveyed
 // to the model purely via prompt text (see promptEngine.ts) — but the docs
-// give per-model budgets for each kind, which we enforce.
-export const REFERENCE_ROLES = ["object", "character", "style"] as const;
+// give per-model budgets for each kind, which we enforce. "markup" is ours,
+// not the docs': the image being edited with drawn annotations (rectangles,
+// arrows) showing where the requested change goes. It sorts first so it is
+// always "Image 1" in the engineered prompt.
+export const REFERENCE_ROLES = ["markup", "object", "character", "style"] as const;
 export type ReferenceRole = (typeof REFERENCE_ROLES)[number];
 
 export interface ReferenceBudgets {
+  markup: number;
   object: number;
   character: number;
   style: number;
@@ -69,7 +73,7 @@ export const MODEL_CAPS = {
     searchTypes: [],
     videoInput: false,
     interleaved: false,
-    referenceBudgets: { object: 14, character: 0, style: 0, total: 14 },
+    referenceBudgets: { markup: 1, object: 14, character: 0, style: 0, total: 14 },
   },
   "gemini-3.1-flash-image": {
     label: "3.1 Flash",
@@ -79,7 +83,7 @@ export const MODEL_CAPS = {
     searchTypes: ["web_search", "image_search"],
     videoInput: true,
     interleaved: false,
-    referenceBudgets: { object: 10, character: 4, style: 0, total: 14 },
+    referenceBudgets: { markup: 1, object: 10, character: 4, style: 0, total: 14 },
   },
   "gemini-3-pro-image": {
     label: "3 Pro",
@@ -89,7 +93,7 @@ export const MODEL_CAPS = {
     searchTypes: ["web_search"],
     videoInput: false,
     interleaved: true,
-    referenceBudgets: { object: 6, character: 5, style: 3, total: 14 },
+    referenceBudgets: { markup: 1, object: 6, character: 5, style: 3, total: 14 },
   },
   "gemini-2.5-flash-image": {
     label: "2.5 Flash (legacy)",
@@ -99,7 +103,7 @@ export const MODEL_CAPS = {
     searchTypes: [],
     videoInput: false,
     interleaved: false,
-    referenceBudgets: { object: 3, character: 0, style: 0, total: 3 },
+    referenceBudgets: { markup: 1, object: 3, character: 0, style: 0, total: 3 },
     legacy: true,
   },
 } as const satisfies Record<string, ModelCaps>;
@@ -115,8 +119,8 @@ export function supportedRoles(model: ModelId): ReferenceRole[] {
 }
 
 /**
- * Stable-sort references into canonical role order (objects, characters,
- * styles). The composer displays refs grouped by role, and the prompt
+ * Stable-sort references into canonical role order (markup, objects,
+ * characters, styles). The composer displays refs grouped by role, and the prompt
  * engine's "Image N" ordinals follow array order — sorting keeps the two
  * consistent.
  */

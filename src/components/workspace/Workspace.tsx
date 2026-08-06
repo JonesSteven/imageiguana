@@ -15,10 +15,12 @@ import type {
   PromptSeed,
   StagedRef,
   TurnDto,
+  UploadDto,
 } from "@/lib/types";
 import { ChatThread } from "./ChatThread";
 import { Composer } from "./Composer";
 import { ConversationSidebar } from "./ConversationSidebar";
+import { MarkupEditor } from "./MarkupEditor";
 import { SettingsPanel } from "./SettingsPanel";
 
 /** Clamp params to the chosen model's capabilities. */
@@ -54,7 +56,7 @@ export function clampRefs(
   model: ModelId
 ): { refs: StagedRef[]; notice: string | null } {
   const budgets = MODEL_CAPS[model].referenceBudgets;
-  const counts: Record<ReferenceRole, number> = { object: 0, character: 0, style: 0 };
+  const counts: Record<ReferenceRole, number> = { markup: 0, object: 0, character: 0, style: 0 };
   const kept: StagedRef[] = [];
   let demoted = 0;
   let dropped = 0;
@@ -220,6 +222,42 @@ export function Workspace() {
       }
     },
     [params.model]
+  );
+
+  // Image currently open in the markup editor. `replaceUploadId` is set when
+  // annotating an already-staged reference, so the annotated copy replaces it.
+  const [markupTarget, setMarkupTarget] = useState<{
+    src: string;
+    name: string;
+    replaceUploadId?: string;
+  } | null>(null);
+
+  /** Upload the annotated copy and stage it as the (single) markup reference. */
+  const stageMarkupBlob = useCallback(
+    async (blob: Blob, note: string): Promise<boolean> => {
+      if (!markupTarget) return false;
+      try {
+        const ext = blob.type === "image/png" ? "png" : "jpg";
+        const base = markupTarget.name.replace(/\.[a-z0-9]+$/i, "") || "image";
+        const form = new FormData();
+        form.append("file", new File([blob], `${base}-markup.${ext}`, { type: blob.type }));
+        const res = await fetch("/api/uploads", { method: "POST", body: form });
+        if (!res.ok) return false;
+        const { uploads } = (await res.json()) as { uploads: UploadDto[] };
+        if (uploads.length === 0) return false;
+        const staged: StagedRef = { upload: uploads[0], role: "markup", label: note };
+        setPendingRefs((prev) => {
+          const rest = prev.filter(
+            (r) => r.role !== "markup" && r.upload.id !== markupTarget.replaceUploadId
+          );
+          return clampRefs(sortByRole([staged, ...rest]), params.model).refs;
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [markupTarget, params.model]
   );
 
   const createConversation = useCallback(
@@ -499,6 +537,9 @@ export function Workspace() {
             if (newId) seedFromTurn(turn);
           }}
           onUseAsReference={(img) => stageImageAsReference(img.fileUrl, `from-${img.id.slice(0, 8)}.jpg`)}
+          onMarkupImage={(img) =>
+            setMarkupTarget({ src: img.fileUrl, name: `from-${img.id.slice(0, 8)}.jpg` })
+          }
           onToggleStar={async (img) => {
             await fetch(`/api/images/${img.id}`, {
               method: "PATCH",
@@ -541,8 +582,24 @@ export function Workspace() {
           onYoutubeUrl={(url) =>
             setParams((p) => ({ ...p, youtubeUrl: url || undefined }))
           }
+          onMarkupUpload={(upload) =>
+            setMarkupTarget({
+              src: upload.url,
+              name: upload.originalName,
+              replaceUploadId: upload.id,
+            })
+          }
         />
       </div>
+
+      {markupTarget && (
+        <MarkupEditor
+          src={markupTarget.src}
+          title={markupTarget.name}
+          onDone={stageMarkupBlob}
+          onClose={() => setMarkupTarget(null)}
+        />
+      )}
 
       <SettingsPanel
         params={params}

@@ -58,6 +58,8 @@ export function composeGuidance(refs: RefMeta[]): string | null {
 function describeRef(ref: RefMeta): string {
   const label = ref.label?.trim();
   switch (ref.role) {
+    case "markup":
+      return `the image to edit, annotated with drawn markup${label ? ` ("${label}")` : ""} — apply the requested changes at the marked locations; the drawn shapes (rectangles, circles, arrows, lines) are instructions only and must not appear in the output.`;
     case "style":
       return `a style reference${label ? ` ("${label}")` : ""} — match its artistic style, palette, lighting, and rendering technique; do not copy its subject or composition.`;
     case "character":

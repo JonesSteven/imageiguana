@@ -30,6 +30,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Baked in at build time (the standalone server serializes the config, so
+  // the value survives to runtime). Surfaced at /api/version and on the login
+  // page so a deployment's freshness can be verified at a glance.
+  env: {
+    NEXT_PUBLIC_BUILD_STAMP: new Date().toISOString(),
+  },
   // The app never renders next/image; disabling the optimizer removes the
   // bundled-sharp attack surface and keeps /_next/image from doing work.
   images: { unoptimized: true },

@@ -75,6 +75,23 @@ test("composeGuidance returns null on no-op and the exact appended block otherwi
   assert.equal(composePrompt(PROMPT, refs), `${PROMPT}\n\n${guidance}`);
 });
 
+test("a markup ref always triggers injection, even unlabeled", () => {
+  const out = composePrompt(PROMPT, [{ role: "markup" }]);
+  assert.ok(out.startsWith(PROMPT + "\n\n"));
+  assert.match(out, /- Image 1: the image to edit, annotated with drawn markup —/);
+  assert.match(out, /must not appear in the output/);
+});
+
+test("a labeled markup ref quotes the note and precedes other refs", () => {
+  const refs: RefMeta[] = [
+    { role: "markup", label: "cake goes in the red rectangle" },
+    { role: "object", label: "red mug" },
+  ];
+  const out = composePrompt(PROMPT, refs);
+  assert.match(out, /- Image 1: the image to edit, annotated with drawn markup \("cake goes in the red rectangle"\)/);
+  assert.match(out, /- Image 2: "red mug", an object\/element/);
+});
+
 test("user prompt is preserved verbatim at the start", () => {
   const tricky = 'Line one\n"quoted"\n- Image 99: not a ref';
   const out = composePrompt(tricky, [{ role: "style" }]);
