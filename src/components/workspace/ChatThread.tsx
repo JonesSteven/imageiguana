@@ -80,6 +80,8 @@ interface TurnResultProps {
   onToggleStar: (img: ImageDto) => void;
   onUpdateImageTags: (img: ImageDto, tags: string[]) => void;
   onUseAsReference: (img: ImageDto) => void;
+  /** Open the markup editor on this image to draw where an edit should go. */
+  onMarkupImage: (img: ImageDto) => void;
   onStartFreshFromImage: (img: ImageDto) => void;
   onContinueFrom: (turn: TurnDto) => void;
   onReusePrompt: (turn: TurnDto) => void;
@@ -99,6 +101,7 @@ function TurnResult({
   onToggleStar,
   onUpdateImageTags,
   onUseAsReference,
+  onMarkupImage,
   onStartFreshFromImage,
   onContinueFrom,
   onReusePrompt,
@@ -148,6 +151,7 @@ function TurnResult({
                         downloadUrl: img.downloadUrl,
                         onReusePrompt: () => onReusePrompt(turn),
                         onReuseInNew: () => onReuseInNew(turn),
+                        onMarkup: () => onMarkupImage(img),
                       })
                     }
                     className="max-w-full w-96 rounded-xl border border-neutral-800 cursor-zoom-in hover:border-neutral-600 transition-colors"
@@ -187,6 +191,13 @@ function TurnResult({
                       className="px-2 py-1 rounded-md bg-black/70 text-xs hover:bg-black"
                     >
                       📎
+                    </button>
+                    <button
+                      onClick={() => onMarkupImage(img)}
+                      title="Mark up this image to show where an edit should go"
+                      className="px-2 py-1 rounded-md bg-black/70 text-xs hover:bg-black"
+                    >
+                      ✏️
                     </button>
                     <button
                       onClick={() => onStartFreshFromImage(img)}
@@ -246,6 +257,7 @@ export function ChatThread({
   onRetry,
   onStartFreshFromImage,
   onUseAsReference,
+  onMarkupImage,
   onToggleStar,
   onUpdateImageTags,
   allTags,
@@ -259,6 +271,8 @@ export function ChatThread({
   onRetry: (turn: TurnDto) => void;
   onStartFreshFromImage: (img: ImageDto) => void;
   onUseAsReference: (img: ImageDto) => void;
+  /** Open the markup editor on this image to draw where an edit should go. */
+  onMarkupImage: (img: ImageDto) => void;
   onToggleStar: (img: ImageDto) => void;
   /** Save an individual image's tags (photo-specific edits). */
   onUpdateImageTags: (img: ImageDto, tags: string[]) => void;
@@ -304,6 +318,7 @@ export function ChatThread({
     onToggleStar,
     onUpdateImageTags,
     onUseAsReference,
+    onMarkupImage,
     onStartFreshFromImage,
     onContinueFrom,
     onReusePrompt,
@@ -387,7 +402,9 @@ export function ChatThread({
                               ? "border-emerald-500/70"
                               : r.role === "style"
                                 ? "border-purple-500/70"
-                                : "border-neutral-700"
+                                : r.role === "markup"
+                                  ? "border-amber-500/70"
+                                  : "border-neutral-700"
                           }`}
                         />
                       );
