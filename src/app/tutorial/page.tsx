@@ -174,14 +174,14 @@ export default function TutorialPage() {
           <ul className="list-disc pl-5 space-y-1.5">
             <Li>
               <strong>Attach to prompt</strong> stages the annotated image as a{" "}
-              <strong>Markup</strong> reference (amber border) in the composer. Then describe the
-              edit in your prompt as usual — e.g. <em>&quot;put a birthday cake in the marked
-              spot&quot;</em>.
+              <strong>Markup</strong> reference (amber border) in the composer. Describe the edit
+              in the note field — e.g. <em>&quot;put a birthday cake in the marked spot&quot;</em>{" "}
+              — and just hit Generate: with a note attached, no prompt text is required.
             </Li>
             <Li>
-              The optional note field (&quot;what the markup means&quot;) travels with the image,
-              and the model is told the drawn shapes are instructions only — they won&apos;t appear
-              in the result.
+              The note travels with the image, and the model is told the drawn shapes are
+              instructions only — they won&apos;t appear in the result. Prompt text you do type is
+              sent as usual, alongside the note.
             </Li>
             <Li>
               Only one markup image can be attached at a time; marking up another image replaces

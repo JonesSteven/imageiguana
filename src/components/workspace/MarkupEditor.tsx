@@ -333,7 +333,7 @@ export function MarkupEditor({
         <span className="truncate">
           ✏️ Mark up{title ? ` — ${title}` : ""}{" "}
           <span className="text-neutral-500">
-            draw where the change should go, then describe it in your prompt
+            draw where the change should go, then describe it in the note below or in your prompt
           </span>
         </span>
         <button onClick={close} className="underline hover:text-white shrink-0">
@@ -426,8 +426,8 @@ export function MarkupEditor({
           value={note}
           maxLength={200}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Optional: what the markup means (e.g. “put a birthday cake inside the red rectangle”)"
-          title="Sent to the model alongside the marked-up image"
+          placeholder="What the markup means (e.g. “put a birthday cake inside the red rectangle”)"
+          title="Sent to the model alongside the marked-up image — with this filled in, no prompt text is needed"
           className="flex-1 min-w-64 bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
         />
         <button

@@ -254,13 +254,19 @@ export function Composer({
   const chaining = continueConversation && canChain;
   const pairing = pairMode && !chaining;
 
+  // A staged markup ref's note can stand in for the prompt: the drawing shows
+  // where, the note says what, so typing it again would be redundant.
+  const markupNote =
+    pendingRefs.find((r) => r.role === "markup")?.label.trim() || undefined;
+
   const submit = useCallback(async () => {
-    if (!prompt.trim() || submitting || uploading) return;
+    const effectivePrompt = prompt.trim() || markupNote;
+    if (!effectivePrompt || submitting || uploading) return;
     if (pairing && !endPrompt.trim()) return;
     setSubmitting(true);
     try {
       const ok = await onGenerate({
-        prompt: prompt.trim(),
+        prompt: effectivePrompt,
         continueConversation: chaining,
         promptTemplateId: template?.id,
         variants: chaining || pairing ? 1 : variants,
@@ -274,7 +280,7 @@ export function Composer({
     } finally {
       setSubmitting(false);
     }
-  }, [prompt, submitting, uploading, onGenerate, chaining, pairing, endPrompt, template, variants]);
+  }, [prompt, markupNote, submitting, uploading, onGenerate, chaining, pairing, endPrompt, template, variants]);
 
   /** Fetch N varied prompts for the current draft into the Vary panel. */
   const fetchVariations = useCallback(async () => {
@@ -665,9 +671,11 @@ export function Composer({
             }
           }}
           placeholder={
-            canChain && continueConversation
-              ? "Describe how to change the image… (Enter to send)"
-              : "Describe the image to generate… (Enter to send, Shift+Enter for newline, paste or drop reference images)"
+            markupNote
+              ? `Optional — your markup note (“${markupNote}”) is sent as the prompt if this is left empty`
+              : canChain && continueConversation
+                ? "Describe how to change the image… (Enter to send)"
+                : "Describe the image to generate… (Enter to send, Shift+Enter for newline, paste or drop reference images)"
           }
           rows={2}
           className="flex-1 resize-none bg-neutral-900 border border-neutral-800 rounded-xl px-4 py-3 text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
@@ -731,7 +739,7 @@ export function Composer({
           <button
             onClick={varyReady ? submitVariations : submit}
             disabled={
-              (!prompt.trim() && !varyReady) ||
+              (!prompt.trim() && !markupNote && !varyReady) ||
               submitting ||
               uploading ||
               (pairing && !endPrompt.trim()) ||
